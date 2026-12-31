@@ -84,7 +84,7 @@ npm run install:local
 
 Google Antigravity currently does not expose a public hook to inject into the main chat composer DOM or intercept global `Tab` keystrokes. `agy-next-prompt` achieves the closest native experience by combining an **inline MCP App (`ui://next-prompt/app.html`)** with a lightweight **plugin rule (`rules/AGENTS.md`)**:
 
-When the suggestion tool is the only tool used, the agent writes its full reply before calling it, then ends the turn with an empty final response to keep the bar visible. When other tools also ran, Antigravity can group the interactive bar into its execution summary. In that case the agent displays the first suggestion on the last line of the final reply, and the interactive bar is available by expanding the summary.
+After completing all other tool calls, the agent always writes its complete reply first, calls `suggest_next_prompts` as the very last action of the turn, and ends with a single space character (no visible text) so the interactive Ghost-Text bar stays expanded at the very bottom.
 
 ```mermaid
 sequenceDiagram
@@ -94,12 +94,10 @@ sequenceDiagram
     participant UI as MCP App Ghost-Text Bar
 
     U->>A: Send coding or research prompt
-    A->>A: Complete task
+    A->>A: Complete task & write full reply
     opt A clear follow-up is likely
-    A->>A: Write reply first if no other tools ran
     A->>M: suggest_next_prompts({ suggestions: [...] })
     M-->>A: Return 1-line confirmation (minimal context)
-    A->>U: Reply with a suggestion footer if other tools ran
     M-->>UI: Serve self-contained ui://next-prompt/app.html
     UI->>U: Render inline ghost text at the bottom
     U->>UI: Press Tab to accept & Enter to send

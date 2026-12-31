@@ -24,7 +24,6 @@ const SuggestionItemSchema = z.object({
 const SuggestNextPromptsArgsSchema = z.object({
   suggestions: z.array(SuggestionItemSchema).min(1).max(5),
   placeholder: z.string().trim().max(120).optional(),
-  showReplyFooter: z.boolean().optional(),
 });
 
 function loadAppHtml(): string {
@@ -95,7 +94,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       name: "suggest_next_prompts",
       title: "Suggest Next Prompts",
       description:
-        "Display concrete next user prompts in an inline ghost-text bar. Call only for a clear, likely follow-up. If this is the only tool call of the turn, write the complete reply first, call this tool last, then end with an empty final response. If other tools ran this turn, call with showReplyFooter: true before the final reply, then include the first suggestion at the bottom of that reply because Antigravity may collapse the tool card.",
+        "Display concrete next user prompts in an inline ghost-text bar. Call only for a clear, likely follow-up. After finishing all other tools, always write your complete reply FIRST, call this tool as the very last action of the turn, and after it succeeds emit only a single space character (\" \") with no visible text so the bar stays expanded at the bottom.",
       inputSchema: {
         type: "object",
         properties: {
@@ -125,10 +124,6 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           placeholder: {
             type: "string",
             description: "Optional fallback placeholder when ghost text is dismissed.",
-          },
-          showReplyFooter: {
-            type: "boolean",
-            description: "Set to true if any other tool ran this turn, so the final reply also shows the first suggestion.",
           },
         },
         required: ["suggestions"],
@@ -164,15 +159,12 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     text: item.text,
     ...(item.tag ? { tag: item.tag } : {}),
   }));
-  const nextAction = parsed.data.showReplyFooter
-    ? "Write the full final reply now and put the first suggestion on a separate line at the bottom."
-    : "End the turn with an empty final response to keep the bar visible.";
 
   return {
     content: [
       {
         type: "text",
-        text: `Displayed ${normalized.length} next-prompt prediction(s). ${nextAction}`,
+        text: `Displayed ${normalized.length} next-prompt prediction(s). End the turn with only a single space character (" ") and no visible text so the bar stays expanded at the bottom.`,
       },
     ],
     structuredContent: {

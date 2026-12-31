@@ -69,19 +69,20 @@ async function runTests() {
     assert.ok(!callResult.isError, "Valid call should not return isError");
     assert.equal(callResult.structuredContent?.suggestions?.length, 2);
     assert.equal(callResult.structuredContent?.suggestions?.[0]?.text, "跑一下測試確認沒壞");
-    assert.match(callResult.content[0].text, /empty final response/);
+    assert.match(callResult.content[0].text, /single space/);
 
-    // 5. Verify that tool-heavy turns keep their suggestion in the final reply
-    const footerResult = await client.callTool({
+    // 5. Verify custom placeholder & single-suggestion call also instructs single-space ending
+    const singleResult = await client.callTool({
       name: "suggest_next_prompts",
       arguments: {
         suggestions: [{ text: "確認草稿快捷鍵" }],
-        showReplyFooter: true,
+        placeholder: "Custom placeholder...",
       },
     });
-    assert.ok(!footerResult.isError);
-    assert.equal(footerResult.structuredContent?.suggestions?.[0]?.text, "確認草稿快捷鍵");
-    assert.match(footerResult.content[0].text, /full final reply/);
+    assert.ok(!singleResult.isError);
+    assert.equal(singleResult.structuredContent?.suggestions?.[0]?.text, "確認草稿快捷鍵");
+    assert.equal(singleResult.structuredContent?.placeholder, "Custom placeholder...");
+    assert.match(singleResult.content[0].text, /single space/);
 
     // 6. Verify invalid tools/call handling
     const invalidResult = await client.callTool({
