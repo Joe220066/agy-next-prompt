@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "next-prompt": {
+      "command": "node",
+      "args": ["${PLUGIN_ROOT}/dist/server.js"]
+    }
+  }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "agy-next-prompt",
+  "version": "0.1.0",
+  "description": "Codex-style Ghost Text + Tab autocomplete next-prompt predictor plugin for Google Antigravity (MCP App).",
+  "type": "module",
+  "license": "MIT",
+  "author": "Joe220066",
+  "keywords": [
+    "antigravity",
+    "antigravity-plugin",
+    "mcp",
+    "mcp-app",
+    "ghost-text",
+    "prompt-suggestion",
+    "codex",
+    "autocomplete"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node test/server.test.mjs",
+    "install:local": "node scripts/install-local.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}
