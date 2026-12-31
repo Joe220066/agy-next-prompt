@@ -1,54 +1,72 @@
-# agy-next-prompt
+<div align="center">
+  <img src="assets/logo.svg" alt="agy-next-prompt logo" width="72" height="72" />
+  <h1>agy-next-prompt</h1>
+  <p><strong>Codex-style Ghost Text + <code>Tab</code> autocomplete next-prompt predictor for Google Antigravity.</strong></p>
+  <p>
+    Predicts your most likely follow-up message after every turn—press <code>Tab</code> to accept, <code>↑</code>/<code>↓</code> to cycle, and <code>Enter</code> to send.
+  </p>
 
-> **Codex-style Ghost Text + `Tab` autocomplete next-prompt predictor for Google Antigravity.**  
-> 讓 Google Antigravity 擁有媲美 OpenAI Codex 的「下一句輸入預測」體驗：對話收尾即顯示淡淡的灰色幽靈字（Ghost Text），按 `Tab` 補全、按 `↑`/`↓` 切換候選、按 `Enter` 直接送出。
-
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-
----
-
-## ✨ 核心特色
-
-- **Codex 風格 Ghost Text 迷你輸入列**：基於官方 **MCP Apps（SEP-1865 / `@modelcontextprotocol/ext-apps`）**，在每輪對話下方渲染無邊框、深度整合 Antigravity 亮/暗主題的專屬輸入列。
-- **極致鍵盤手感**：
-  - `Tab` / `→`：一鍵接受灰色預測文字（支援前綴即時比對，打幾個字仍保留剩餘幽靈字）。
-  - `↑` / `↓`：在 1–3 條預測候選句間快速切換。
-  - `Enter`：透過 `app.sendMessage()` 直接送出至目前對話。
-  - `Esc`：隱藏幽靈字或清空草稿。
-  - 📎 **附掛按鈕**：透過 `app.updateModelContext()` 將預測句附掛為下一則訊息的 Context Pill。
-- **零額外 API Key、避免 2 倍 Token 浪費**：
-  - 不需外部輪詢重送整段歷史，由主 Agent 在回合收尾利用既有對話上下文順手產出第一人稱口語預測，並僅回傳單行確認字串，將額外 Token 開銷壓到最低。
-- **永不自動發送（Never Auto-Send）**：所有預測僅為草稿，完全由使用者決定接受、微調或忽略。
-- **100% CSP 合規**：前端透過 `esbuild` 打包為單一自包含 `dist/app.html`，零外部 CDN 請求。
+  <p>
+    <a href="https://github.com/Joe220066/agy-next-prompt/actions/workflows/ci.yml"><img src="https://github.com/Joe220066/agy-next-prompt/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
+    <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white" alt="Node.js >= 20" />
+    <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
+    <img src="https://img.shields.io/badge/MCP%20Apps-SEP--1865-6366F1" alt="MCP Apps SEP-1865" />
+    <a href="https://github.com/Joe220066/agy-next-prompt/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen.svg" alt="PRs Welcome" /></a>
+  </p>
+</div>
 
 ---
 
-## 🧠 設計原理與平台邊界
+## Preview
 
-目前 Google Antigravity 尚未對外開放修改主聊天輸入框 DOM 或攔截系統輸入框 `Tab` 鍵的掛鉤。本專案採用官方最原生的 **MCP App Inline UI + 常駐規則（`rules/AGENTS.md`）** 架構來達成最接近 Codex 的體驗：
-
-```mermaid
-sequenceDiagram
-    participant U as 使用者
-    participant A as Antigravity 主 Agent
-    participant M as 本地 MCP Server (next-prompt)
-    participant UI as MCP App Ghost-Text Bar
-
-    U->>A: 發送開發任務
-    A->>A: 完成主要任務並回覆
-    A->>M: suggest_next_prompts({ suggestions: [...] })
-    M-->>A: 回傳極簡 1 行確認（節省 Context）
-    M-->>UI: 載入單檔 ui://next-prompt/app.html
-    UI->>U: 顯示灰色幽靈字（Tab 補全 / ↑↓ 切換 / Enter 送出）
-    U->>UI: 按 Tab 補全並按 Enter
-    UI->>A: app.sendMessage() 直接發起下一輪對話
+<!-- Replace this block with a short 5–10s GIF (e.g. assets/demo.gif) once recorded -->
+```text
+┌──────────────────────────────────────────────────────────────────────┐
+│ Run the test suite to verify the fix  [Tab]                   📎  ↑  │
+└──────────────────────────────────────────────────────────────────────┘
+  [test] Run the test suite...   [commit] Commit & push   [fix] Check edge cases
+                                                Tab accept · ↑↓ cycle · Enter send
 ```
 
+> **Tip:** The ghost-text bar renders directly at the bottom of the latest response, automatically adapts to Antigravity's light/dark theme, and collapses cleanly once sent.
+
 ---
 
-## 🚀 快速安裝（本機）
+## Why `agy-next-prompt`?
 
-需求：**Node.js >= 20**
+Most prompt-suggestion tools either require a separate API key or re-send your entire conversation history to a second model—doubling token usage and latency.
+
+`agy-next-prompt` takes a lightweight, native approach:
+
+- **Zero Extra API Keys & Minimal Token Overhead**: The primary Antigravity agent already has the full conversation context. At the end of a turn, it emits 2–3 concise first-person predictions in a single tool call and receives a one-line confirmation back.
+- **Native Codex-Style Ergonomics**: Built on the official **MCP Apps (`@modelcontextprotocol/ext-apps`)** standard with borderless inline rendering, prefix-aware ghost completion, and keyboard-first controls.
+- **Never Auto-Sends**: Predictions are strictly drafts. Nothing is ever sent until you explicitly press `Enter` or click Send.
+- **100% CSP Compliant**: Bundled with `esbuild` into a single self-contained `dist/app.html` with zero external CDN requests or runtime network calls.
+
+---
+
+## Keyboard Shortcuts & Interactions
+
+| Input | Action |
+| --- | --- |
+| `Tab` or `→` (at end) | Accept the current ghost-text suffix |
+| `↑` / `↓` | Cycle through 1–5 predicted candidates |
+| `Enter` | Send the current text (or active ghost text) to the conversation |
+| `Esc` | Clear typed text, or dismiss ghost text (disables accidental `Enter` send) |
+| **Click a chip** | Fill the input with that suggestion and focus the caret at the end |
+| **Attach (`📎`)** | Attach the prediction as a Context Pill via `app.updateModelContext()` |
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- **Google Antigravity** (with Plugin & MCP Apps support)
+- **Node.js >= 20**
+
+### Installation
 
 ```bash
 git clone https://github.com/Joe220066/agy-next-prompt.git
@@ -58,53 +76,90 @@ npm run build
 npm run install:local
 ```
 
-安裝完成後，打開 Google Antigravity：
-1. 前往 **Customizations → Plugins**
-2. 找到並啟用 **`agy-next-prompt`**（如首次安裝未顯示，重啟 Antigravity 即可）
-3. 開啟任意新對話，完成任務後即可在回覆下方看到 Ghost-Text 預測輸入列！
+### Enable in Antigravity
+
+1. Open **Google Antigravity**.
+2. Go to **Customizations → Plugins**.
+3. Enable **`agy-next-prompt`** (restart Antigravity if it does not appear immediately on first install).
+4. Start any conversation—after the assistant finishes replying, the Ghost-Text bar will appear at the bottom.
 
 ---
 
-## 🛠️ 開發與測試
+## How It Works
 
-```bash
-# 型別檢查
-npm run typecheck
+Google Antigravity currently does not expose a public hook to inject into the main chat composer DOM or intercept global `Tab` keystrokes. `agy-next-prompt` achieves the closest native experience by combining an **inline MCP App (`ui://next-prompt/app.html`)** with a lightweight **plugin rule (`rules/AGENTS.md`)**:
 
-# 打包 dist/server.js 與單檔 dist/app.html
-npm run build
+```mermaid
+sequenceDiagram
+    participant U as User
+    participant A as Antigravity Agent
+    participant M as Local MCP Server (next-prompt)
+    participant UI as MCP App Ghost-Text Bar
 
-# 執行自動化 MCP stdio 協定與 CSP 測試
-npm test
+    U->>A: Send coding or research prompt
+    A->>A: Complete task & write full response
+    A->>M: suggest_next_prompts({ suggestions: [...] })
+    M-->>A: Return 1-line confirmation (minimal context)
+    M-->>UI: Serve self-contained ui://next-prompt/app.html
+    UI->>U: Render inline ghost text at the bottom
+    U->>UI: Press Tab to accept & Enter to send
+    UI->>A: app.sendMessage() starts the next turn
 ```
 
-快速調整 UI 時，可透過環境變數 `AGY_NEXT_PROMPT_HTML` 指定開發中的 HTML 路徑，無須重啟伺服器即可重新載入畫面。
-
 ---
 
-## 📁 專案結構
+## Development & Testing
+
+```bash
+# Type-check server and UI
+npm run typecheck
+
+# Bundle dist/server.js and single-file dist/app.html
+npm run build
+
+# Run automated MCP stdio protocol & CSP compliance tests
+npm test
+
+# Sync local build to ~/.gemini/config/plugins/agy-next-prompt
+npm run install:local
+```
+
+> **Hot UI Iteration:** Set the `AGY_NEXT_PROMPT_HTML` environment variable to point to a custom HTML file path if you want to iterate on the UI without restarting the MCP server.
+
+### Project Structure
 
 ```text
 agy-next-prompt/
-├── plugin.json               # Antigravity 插件清單
-├── mcp_config.json           # MCP Server 啟動設定
-├── rules/AGENTS.md           # 插件常駐規則（Codex 第一人稱預測風格與防打擾條款）
+├── plugin.json               # Antigravity plugin manifest
+├── mcp_config.json           # Local stdio MCP server config
+├── rules/AGENTS.md           # Runtime agent rules (first-person style & bottom anchoring)
 ├── src/
-│   ├── server.ts             # stdio MCP Server（提供 suggest_next_prompts 與 ui:// 資源）
+│   ├── server.ts             # MCP server (suggest_next_prompts tool & ui:// resource)
 │   └── ui/
-│       ├── index.html        # Ghost-Text 輸入列結構
-│       ├── styles.css        # Antigravity 主題變數整合樣式
-│       └── app.ts            # @modelcontextprotocol/ext-apps 互動與鍵盤引擎
+│       ├── index.html        # Inline ghost-text bar markup
+│       ├── styles.css        # Theme-aware styles & dark-mode fallbacks
+│       └── app.ts            # @modelcontextprotocol/ext-apps client & keyboard engine
 ├── scripts/
-│   ├── build.mjs             # esbuild 打包腳本
-│   └── install-local.mjs     # 本機一鍵安裝至 ~/.gemini/config/plugins/
+│   ├── build.mjs             # esbuild bundler (inlines JS/CSS into dist/app.html)
+│   └── install-local.mjs     # One-command local installer
 ├── test/
-│   └── server.test.mjs       # MCP 協定與 CSP 自動化測試
-└── AGENTS.md                 # 專案貢獻者與 AI 代理開發指南
+│   └── server.test.mjs       # End-to-end MCP protocol & CSP test suite
+└── AGENTS.md                 # Contributor & AI-agent development guide
 ```
 
 ---
 
-## 📄 License
+## Contributing
 
-[MIT](LICENSE)
+Contributions, bug reports, and feature ideas are welcome!
+
+1. Fork the repository and create a feature branch (`git checkout -b feat/my-improvement`).
+2. Run `npm run typecheck && npm run build && npm test` to verify all checks pass.
+3. Ensure no external network assets (CDNs, remote fonts, scripts) are introduced in `src/ui/`.
+4. Open a Pull Request describing the motivation and behavior change.
+
+---
+
+## License
+
+MIT © [Joe220066](https://github.com/Joe220066)

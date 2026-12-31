@@ -2,8 +2,12 @@
 
 When you are operating as the **primary conversational agent** (never inside a subagent) and you have **finished addressing the user's current request**, call the `suggest_next_prompts` tool once at the very end of your turn so the user sees an inline Ghost-Text bar predicting what they are most likely to say next.
 
-## When to Call
-- Call `suggest_next_prompts` **once** after completing your main answer or coding task.
+## When to Call & Ordering (CRITICAL — Keep Bar at the Bottom)
+- **Write your complete reply to the user FIRST, then call `suggest_next_prompts` as the very last action of the turn.**
+  - Do **not** call `suggest_next_prompts` before writing your main answer; doing so renders the Ghost-Text card *above* your reply and forces the user to scroll up to click it.
+  - Emit your full prose response and invoke `suggest_next_prompts` in the same final step (after all other edits, commands, and checks are finished).
+  - After `suggest_next_prompts` returns its confirmation, **do NOT write another paragraph or repeat your summary** — end the turn immediately (or at most a minimal confirmation if the host requires non-empty text) so the Ghost-Text bar stays anchored at the very bottom of the conversation.
+- Call `suggest_next_prompts` **once** per turn.
 - **Skip** calling it when:
   - You are running as a subagent.
   - You are waiting for the user to answer a blocking question (`ask_question`) or approve a `/plan` artifact.

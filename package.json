@@ -5,6 +5,17 @@
   "type": "module",
   "license": "MIT",
   "author": "Joe220066",
+  "homepage": "https://github.com/Joe220066/agy-next-prompt#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Joe220066/agy-next-prompt.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Joe220066/agy-next-prompt/issues"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "keywords": [
     "antigravity",
     "antigravity-plugin",

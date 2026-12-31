@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -14,7 +14,6 @@ if (!existsSync(distServer) || !existsSync(distHtml)) {
   process.exit(1);
 }
 
-rmSync(targetDir, { recursive: true, force: true });
 mkdirSync(targetDir, { recursive: true });
 
 const itemsToCopy = [
@@ -30,8 +29,17 @@ const itemsToCopy = [
 
 for (const item of itemsToCopy) {
   const src = resolve(rootDir, item);
+  const dest = resolve(targetDir, item);
   if (existsSync(src)) {
-    cpSync(src, resolve(targetDir, item), { recursive: true });
+    try {
+      cpSync(src, dest, { recursive: true, force: true });
+    } catch (err) {
+      if (item === "node_modules" && existsSync(dest)) {
+        console.warn(`[install:local] Skipped locked ${item} (already installed).`);
+      } else {
+        throw err;
+      }
+    }
   }
 }
 

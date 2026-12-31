@@ -4,8 +4,8 @@
   "description": "Codex-style Ghost Text + Tab autocomplete next-prompt predictor. Renders a minimal inline ghost-text bar after each turn so you can press Tab to accept and Enter to send.",
   "logo": "assets/logo.svg",
   "suggestedPrompts": [
-    "檢查目前專案有沒有需要修復的錯誤或測試",
-    "幫我整理剛才的改動並準備 commit message",
-    "說明這段架構設計的潛在風險"
+    "Check this project for any failing tests or type errors",
+    "Review my git diff and draft a concise commit message",
+    "Explain the architecture trade-offs and potential edge cases"
   ]
 }

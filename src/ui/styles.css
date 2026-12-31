@@ -15,6 +15,34 @@
   --font-family: var(--font-sans, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
 }
 
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg-primary: var(--color-background-primary, #18181b);
+    --bg-secondary: var(--color-background-secondary, #232329);
+    --bg-tertiary: var(--color-background-tertiary, #2e2e36);
+    --text-primary: var(--color-text-primary, #f4f4f5);
+    --text-secondary: var(--color-text-secondary, #a1a1aa);
+    --text-tertiary: var(--color-text-tertiary, #71717a);
+    --border-primary: var(--color-border-primary, rgba(255, 255, 255, 0.16));
+    --border-secondary: var(--color-border-secondary, rgba(255, 255, 255, 0.1));
+    --bg-info: var(--color-background-info, rgba(99, 102, 241, 0.2));
+    --text-info: var(--color-text-info, #a5b4fc);
+  }
+}
+
+:root[data-theme="dark"] {
+  --bg-primary: var(--color-background-primary, #18181b);
+  --bg-secondary: var(--color-background-secondary, #232329);
+  --bg-tertiary: var(--color-background-tertiary, #2e2e36);
+  --text-primary: var(--color-text-primary, #f4f4f5);
+  --text-secondary: var(--color-text-secondary, #a1a1aa);
+  --text-tertiary: var(--color-text-tertiary, #71717a);
+  --border-primary: var(--color-border-primary, rgba(255, 255, 255, 0.16));
+  --border-secondary: var(--color-border-secondary, rgba(255, 255, 255, 0.1));
+  --bg-info: var(--color-background-info, rgba(99, 102, 241, 0.2));
+  --text-info: var(--color-text-info, #a5b4fc);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -37,6 +65,30 @@ body {
   gap: 6px;
   padding: 4px 2px 6px;
   width: 100%;
+  transition: opacity 160ms ease;
+}
+
+.container[data-state="loading"] {
+  opacity: 0.6;
+}
+
+.container[data-state="loading"] .footer-row {
+  display: none;
+}
+
+.container[data-state="ready"] {
+  animation: fadeIn 140ms ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0.72;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .composer-shell {
@@ -98,13 +150,21 @@ body {
 .ghost-typed {
   color: transparent;
   user-select: none;
+  flex-shrink: 0;
 }
 
 .ghost-suffix {
   color: var(--text-tertiary);
   opacity: 0.68;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.ghost-layer.scrolled .ghost-suffix {
+  overflow: visible;
+  text-overflow: clip;
+  flex-shrink: 0;
 }
 
 .tab-pill {
@@ -204,6 +264,31 @@ body {
   gap: 8px;
   flex-wrap: wrap;
   padding: 0 2px;
+}
+
+.container[data-state="sent"] .footer-row {
+  display: none;
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--ring-info);
+  outline-offset: 1px;
+}
+
+.chip:disabled {
+  opacity: 0.5;
+  cursor: default;
+  pointer-events: none;
+}
+
+@media (max-width: 460px) {
+  .hints-row {
+    display: none;
+  }
+
+  .chip {
+    max-width: 100%;
+  }
 }
 
 .chips-row {

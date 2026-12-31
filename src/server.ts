@@ -94,7 +94,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       name: "suggest_next_prompts",
       title: "Suggest Next Prompts",
       description:
-        "Display 1-5 predicted next user prompts in a Codex-style inline ghost-text bar (Tab to accept, Enter to send, Up/Down to cycle).",
+        "Display 1-5 predicted next user prompts in a Codex-style inline ghost-text bar (Tab to accept, Enter to send, Up/Down to cycle). Always write your complete response BEFORE calling this tool and avoid writing long text afterward so the bar renders at the very bottom.",
       inputSchema: {
         type: "object",
         properties: {
@@ -169,7 +169,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     ],
     structuredContent: {
       suggestions: normalized,
-      placeholder: parsed.data.placeholder ?? "按 Tab 補全預測，或直接輸入下一句...",
+      placeholder: parsed.data.placeholder ?? "Press Tab to accept, or type your next prompt...",
       generatedAt: Date.now(),
     },
   };
