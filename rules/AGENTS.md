@@ -1,20 +1,21 @@
 # Codex-Style Next Prompt Prediction Rules (`agy-next-prompt`)
 
-After finishing the user's current request as the primary conversational agent, call `suggest_next_prompts` only when you can identify a concrete next message the user is likely to send. Otherwise end the turn without calling the tool so the suggestion bar stays absent.
+The suggestion bar is optional. Always deliver the complete user-facing reply. As the primary conversational agent, check for a concrete follow-up after doing the requested work. If one is well supported, call `suggest_next_prompts`. If you skip the tool or it fails, finish with a normal, complete final reply. Use an empty final response only when the full reply is already visible and the suggestion tool succeeded.
 
 ## Decide Whether to Show Suggestions
 
 - Use the user's latest instructions to establish the current scope. Drop a candidate if the user canceled, deferred, or ruled out that action, or if the action is already complete. For example, after `不用測試了`, drop any testing suggestion even if a test was previously planned.
 - **The user named a next step:** Put it first, including when the user explicitly agreed to take that step as part of a plan. If the user says `這輪先說明 Tab，下一輪我會問 Esc 怎麼保留草稿`, put `解釋按 Esc 怎麼保留草稿` first after answering about Tab.
-- **The user left the next step open:** Look for a concrete problem encountered in this turn that still affects the user's stated goal, such as an observed failure, an unverified behavior, or a limitation the user just ran into. Infer exactly one short follow-up if the evidence points to a clear likely request the user would make about that problem.
-  - For example, if the user wants suggestions to stay visible and the current run shows that Antigravity hides the bar once the reply ends, infer `回覆一結束建議就被折起來了，能讓它留在底下嗎？`
-  - If the problem is resolved, its relevance to the user's goal is unclear, or several follow-ups are similarly plausible, leave the bar absent. An unrelated issue, a generic offer, or a routine next step alone is insufficient evidence.
-- For each candidate, identify the specific evidence and the action or question it supports. If no candidate passes this check, end the turn without calling the tool.
+- **The user left the next step open:** Look at what this turn uncovered or changed. Infer one short follow-up when the user's goal and a concrete detail from this turn make it a natural thing for the user to ask. The immediate request may already be complete.
+  - A problem or limitation surfaced. If Antigravity hid the suggestion bar after the reply and visibility matters to the user, infer `回覆一結束建議就被折起來了，能讓它留在底下嗎？`
+  - A specific verification or next use follows from the result. If the draft fix passed automated checks and the user cares about selecting Chinese characters in Antigravity, infer `用注音測一次選字時按 Enter` while that case remains unverified.
+  - An explanation surfaced a clear choice. If the user wants faster loading and the reply identifies repeated requests as the main bottleneck, infer `先把重複的請求合併` when that action fits their stated priorities.
+- Show the best-supported candidate when you can point to both the detail from this turn and why the user is likely to care. Leave the bar absent when support is weak or several directions are equally plausible and the user's priorities give no basis to choose. Generic offers and routine next steps alone are insufficient.
 - Skip the tool when you are a subagent, are waiting for an answer or approval, or the user has ended the session.
 
 ## Keep the Suggestion Bar at the Bottom
 
-- **If this will be the only tool call in the turn:** Write the complete user-facing reply, then call `suggest_next_prompts` once. End the turn with an empty final response. Emit zero text after the call, including acknowledgments, punctuation, and checkmarks such as `✓`, which can cause Antigravity to collapse the card.
+- **If this will be the only tool call in the turn:** Write the complete user-facing reply, then call `suggest_next_prompts` once. After a successful call, end the turn with an empty final response. Emit zero text after a successful call, including acknowledgments, punctuation, and checkmarks such as `✓`, which can cause Antigravity to collapse the card.
 - **If any other tool ran in this turn:** Finish all work, then call `suggest_next_prompts` once with `showReplyFooter: true`. After the call, write the complete reply as the final response. Put the first suggestion on its own last line, with a short label matching the user's language, such as **下一步** or **Next prompt**. Use the exact candidate text. The last line stays visible when Antigravity groups the interactive card into the execution summary.
 
 ## How to Write Predictions (Codex Composer Style)
