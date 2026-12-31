@@ -7,19 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-31
+
 ### Added
-- Dark-mode CSS fallback variables and smooth `loading` → `ready` fade-in transition.
-- Compact sent state that locks the bar and collapses candidate chips after submission.
-- Responsive narrow-viewport layout hiding keyboard hint badges below `460px`.
-- GitHub Actions CI workflow, Issue/PR templates, `CONTRIBUTING.md`, and English localization for global users.
+- **Auto-resizing multiline composer**: Switched input to a `<textarea>` supporting `Shift+Enter` newlines while preserving `↑`/`↓` cursor navigation on multiline drafts.
+- **Clickable `Tab` pill & full-shell focus**: Clicking the `Tab` badge directly accepts ghost text and focuses the input; clicking anywhere inside the composer shell focuses the input.
+- **Compact `✓ Sent` pill**: Collapses the composer into a single-line status pill after sending to keep chat history clean.
+- **Minimal single-suggestion mode**: Hides the redundant chip when only 1 suggestion is shown as ghost text, and reveals it again if dismissed with `Esc`.
+- **Single-file standalone server bundle**: `scripts/build.mjs` now bundles runtime dependencies into `dist/server.js`, removing `node_modules` from local plugin installs and cleaning up legacy `node_modules`.
+- **Server-side caching & deduplication**: Caches `app.html` on first read (while honoring `AGY_NEXT_PROMPT_HTML`) and deduplicates case/whitespace-equivalent suggestions.
+- **Expanded UI & protocol tests**: Added tests for single-suggestion chip visibility, clickable `Tab` pill, multiline `Shift+Enter`, `sendMessage` failure recovery/retry, `updateModelContext`, IME composition on `Tab`, deduplication, and resource caching.
+
+### Changed
+- **Balanced multi-option suggestions**: Updated `rules/AGENTS.md` and tool descriptions to encourage 2–3 distinct follow-up options whenever multiple concrete directions fit, while reducing always-on prompt token overhead.
+- **Bottom-anchored expansion**: Keep the suggestion bar expanded at the bottom via single-space ending after tool completion.
 
 ### Fixed
-- Ghost-text overlap and horizontal scroll misalignment for long inputs.
-- Accidental send on `Enter` after dismissing ghost text with `Esc`.
+- Ghost-text overlap and scroll misalignment for long inputs.
+- Accidental send on `Enter` after dismissing ghost text with `Esc` or during IME composition.
 - Delayed active chip highlight when prefix-matching switched candidates while typing.
 - `ontoolresult` resetting user-selected candidates or typed text after streaming `ontoolinput`.
-- Windows `EPERM` error in `scripts/install-local.mjs` when updating an active plugin directory.
-- Enforced tool-call ordering in `rules/AGENTS.md` so the ghost-text bar renders at the very bottom of each turn.
+- Windows `EPERM` lock issues when updating an active plugin directory.
 
 ## [0.1.0] - 2026-12-31
 

@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -24,22 +24,23 @@ const itemsToCopy = [
   "assets",
   "rules",
   "dist",
-  "node_modules",
 ];
 
 for (const item of itemsToCopy) {
   const src = resolve(rootDir, item);
   const dest = resolve(targetDir, item);
   if (existsSync(src)) {
-    try {
-      cpSync(src, dest, { recursive: true, force: true });
-    } catch (err) {
-      if (item === "node_modules" && existsSync(dest)) {
-        console.warn(`[install:local] Skipped locked ${item} (already installed).`);
-      } else {
-        throw err;
-      }
-    }
+    cpSync(src, dest, { recursive: true, force: true });
+  }
+}
+
+// Clean up legacy node_modules left over from older non-bundled installs
+const legacyNodeModules = resolve(targetDir, "node_modules");
+if (existsSync(legacyNodeModules)) {
+  try {
+    rmSync(legacyNodeModules, { recursive: true, force: true });
+  } catch {
+    console.warn("[install:local] Leftover node_modules is locked; you can remove it after restarting Antigravity.");
   }
 }
 

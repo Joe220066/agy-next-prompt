@@ -10,20 +10,25 @@
     <div id="root" class="container" data-state="loading">
       <div class="composer-shell" id="composerShell">
         <div class="input-stack">
-          <div class="ghost-layer" id="ghostLayer" aria-hidden="true">
-            <span class="ghost-typed" id="ghostTyped"></span><span class="ghost-suffix" id="ghostSuffix"></span><span class="tab-pill" id="tabPill">Tab</span>
-          </div>
-          <input
+          <div class="ghost-layer" id="ghostLayer" aria-hidden="true"><span class="ghost-typed" id="ghostTyped"></span><span class="ghost-suffix" id="ghostSuffix"></span></div>
+          <textarea
             id="promptInput"
             class="prompt-input"
-            type="text"
+            rows="1"
             autocomplete="off"
             spellcheck="false"
             aria-label="Predicted next prompt input"
-          />
+          ></textarea>
         </div>
 
         <div class="composer-actions">
+          <button
+            id="tabPill"
+            class="tab-pill hidden"
+            type="button"
+            title="Accept suggestion (Tab)"
+            aria-label="Accept suggestion"
+          >Tab</button>
           <button
             id="contextBtn"
             class="icon-btn"
@@ -51,12 +56,20 @@
         </div>
       </div>
 
-      <div class="footer-row">
+      <div class="sent-bar" id="sentBar" aria-live="polite">
+        <svg class="sent-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <polyline points="20 6 9 17 4 12"/>
+        </svg>
+        <span class="sent-label">Sent</span>
+        <span class="sent-text" id="sentText"></span>
+      </div>
+
+      <div class="footer-row" id="footerRow">
         <div class="chips-row" id="chipsRow" role="listbox" aria-label="Alternative prompt predictions"></div>
         <div class="hints-row" id="hintsRow">
           <span class="hint"><kbd>Tab</kbd> accept</span>
           <span class="hint" id="cycleHint"><kbd>↑</kbd><kbd>↓</kbd> cycle</span>
-          <span class="hint"><kbd>Enter</kbd> send draft</span>
+          <span class="hint"><kbd>Enter</kbd> send</span>
         </div>
       </div>
 

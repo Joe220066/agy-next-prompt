@@ -26,15 +26,24 @@ const SuggestNextPromptsArgsSchema = z.object({
   placeholder: z.string().trim().max(120).optional(),
 });
 
+let cachedAppHtml: string | null = null;
+
 function loadAppHtml(): string {
+  if (cachedAppHtml !== null && !process.env.AGY_NEXT_PROMPT_HTML) {
+    return cachedAppHtml;
+  }
   const htmlPath = process.env.AGY_NEXT_PROMPT_HTML || resolve(__dirname, "app.html");
-  return readFileSync(htmlPath, "utf8");
+  const html = readFileSync(htmlPath, "utf8");
+  if (!process.env.AGY_NEXT_PROMPT_HTML) {
+    cachedAppHtml = html;
+  }
+  return html;
 }
 
 const server = new Server(
   {
     name: "agy-next-prompt",
-    version: "0.1.0",
+    version: "0.2.0",
   },
   {
     capabilities: {
@@ -94,7 +103,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       name: "suggest_next_prompts",
       title: "Suggest Next Prompts",
       description:
-        "Display concrete next user prompts in an inline ghost-text bar. Call only for a clear, likely follow-up. After finishing all other tools, always write your complete reply FIRST, call this tool as the very last action of the turn, and after it succeeds emit only a single space character (\" \") with no visible text so the bar stays expanded at the bottom.",
+        "Display 1-3 concrete next user prompts in an inline ghost-text bar (use 2-3 when multiple distinct follow-up directions fit). Write your complete reply FIRST, call this tool last, then end with only a single space (\" \") so the bar stays expanded.",
       inputSchema: {
         type: "object",
         properties: {
@@ -155,10 +164,20 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     };
   }
 
-  const normalized = parsed.data.suggestions.map((item) => ({
-    text: item.text,
-    ...(item.tag ? { tag: item.tag } : {}),
-  }));
+  const seen = new Set<string>();
+  const normalized = parsed.data.suggestions.reduce<Array<{ text: string; tag?: string }>>(
+    (acc, item) => {
+      const key = item.text.replace(/\s+/g, " ").toLowerCase();
+      if (seen.has(key)) return acc;
+      seen.add(key);
+      acc.push({
+        text: item.text,
+        ...(item.tag ? { tag: item.tag } : {}),
+      });
+      return acc;
+    },
+    []
+  );
 
   return {
     content: [

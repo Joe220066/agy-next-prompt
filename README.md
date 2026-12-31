@@ -34,10 +34,10 @@ Most prompt-suggestion tools either require a separate API key or re-send your e
 
 `agy-next-prompt` takes a lightweight, native approach:
 
-- **Zero Extra API Keys & Minimal Token Overhead**: The primary Antigravity agent uses the conversation context to suggest a concrete follow-up in a single tool call. It skips the call when there is no clear next step.
-- **Native Codex-Style Ergonomics**: Built on the official **MCP Apps (`@modelcontextprotocol/ext-apps`)** standard with borderless inline rendering, prefix-aware ghost completion, and keyboard-first controls.
+- **Zero Extra API Keys & Minimal Token Overhead**: The primary Antigravity agent uses the conversation context to suggest 1–3 concrete follow-ups in a single tool call (providing multiple options when distinct directions fit, and skipping when none applies).
+- **Native Codex-Style Ergonomics**: Built on the official **MCP Apps (`@modelcontextprotocol/ext-apps`)** standard with borderless inline rendering, prefix-aware ghost completion, auto-resizing multiline editing, and keyboard-first controls.
 - **Never Auto-Sends**: Predictions are strictly drafts. Nothing is ever sent until you explicitly press `Enter` or click Send.
-- **100% CSP Compliant**: Bundled with `esbuild` into a single self-contained `dist/app.html` with zero external CDN requests or runtime network calls.
+- **100% CSP Compliant & Zero-Dependency Install**: Bundled with `esbuild` into a single self-contained `dist/app.html` and a standalone `dist/server.js` with zero external CDN requests or runtime `node_modules` needed.
 
 ---
 
@@ -45,10 +45,11 @@ Most prompt-suggestion tools either require a separate API key or re-send your e
 
 | Input | Action |
 | --- | --- |
-| `Tab` or `→` (at end) | Add the current ghost-text suffix to the draft |
-| `↑` / `↓` | Cycle through candidates while preserving the draft |
-| `Enter` or **Send** | Send the text in the input field |
-| `Esc` | Dismiss ghost text and keep the draft |
+| `Tab`, `→` (at end), or click **`Tab`** | Add the current ghost-text suffix to the draft |
+| `↑` / `↓` (single-line) | Cycle through candidates while preserving the draft |
+| `Shift+Enter` | Insert a newline (auto-resizes up to multiple lines) |
+| `Enter` or **Send** | Send the text in the input field (collapses to a compact `✓ Sent` pill) |
+| `Esc` | Dismiss ghost text and keep the draft (reveals chip to restore a single suggestion) |
 | **Click a chip** | Fill the input with that suggestion and focus the caret at the end |
 | **Attach (`📎`)** | Attach the prediction as a Context Pill via `app.updateModelContext()` |
 
@@ -139,10 +140,11 @@ agy-next-prompt/
 │       ├── styles.css        # Theme-aware styles & dark-mode fallbacks
 │       └── app.ts            # @modelcontextprotocol/ext-apps client & keyboard engine
 ├── scripts/
-│   ├── build.mjs             # esbuild bundler (inlines JS/CSS into dist/app.html)
-│   └── install-local.mjs     # One-command local installer
+│   ├── build.mjs             # esbuild bundler (single-file dist/server.js & dist/app.html)
+│   └── install-local.mjs     # Zero-dependency local installer
 ├── test/
-│   └── server.test.mjs       # End-to-end MCP protocol & CSP test suite
+│   ├── server.test.mjs       # End-to-end MCP protocol & CSP test suite
+│   └── ui.test.mjs           # Keyboard, IME, multiline & error-recovery UI tests
 └── AGENTS.md                 # Contributor & AI-agent development guide
 ```
 

@@ -14,19 +14,23 @@ interface StructuredPayload {
   placeholder?: string;
 }
 
-const app = new App({ name: "agy-next-prompt", version: "0.1.0" }, {});
+const MAX_INPUT_HEIGHT = 120;
+const MIN_INPUT_HEIGHT = 26;
+
+const app = new App({ name: "agy-next-prompt", version: "0.2.0" }, {});
 
 const rootEl = document.getElementById("root") as HTMLDivElement;
 const composerShellEl = document.getElementById("composerShell") as HTMLDivElement;
-const promptInputEl = document.getElementById("promptInput") as HTMLInputElement;
+const promptInputEl = document.getElementById("promptInput") as HTMLTextAreaElement;
 const ghostLayerEl = document.getElementById("ghostLayer") as HTMLDivElement;
 const ghostTypedEl = document.getElementById("ghostTyped") as HTMLSpanElement;
 const ghostSuffixEl = document.getElementById("ghostSuffix") as HTMLSpanElement;
-const tabPillEl = document.getElementById("tabPill") as HTMLSpanElement;
+const tabPillEl = document.getElementById("tabPill") as HTMLButtonElement;
 const chipsRowEl = document.getElementById("chipsRow") as HTMLDivElement;
 const cycleHintEl = document.getElementById("cycleHint") as HTMLSpanElement;
 const sendBtnEl = document.getElementById("sendBtn") as HTMLButtonElement;
 const contextBtnEl = document.getElementById("contextBtn") as HTMLButtonElement;
+const sentTextEl = document.getElementById("sentText") as HTMLSpanElement;
 const statusToastEl = document.getElementById("statusToast") as HTMLDivElement;
 
 let suggestions: SuggestionItem[] = [];
@@ -60,9 +64,22 @@ function getContextText(): string {
 }
 
 function syncGhostScroll(): void {
-  const scrollLeft = promptInputEl.scrollLeft;
-  ghostLayerEl.classList.toggle("scrolled", scrollLeft > 0);
-  ghostLayerEl.scrollLeft = scrollLeft;
+  ghostLayerEl.scrollTop = promptInputEl.scrollTop;
+  ghostLayerEl.scrollLeft = promptInputEl.scrollLeft;
+}
+
+function autoResizeInput(): void {
+  if (!promptInputEl.style || !ghostLayerEl.style) return;
+  promptInputEl.style.height = "auto";
+  const contentHeight = Math.max(
+    promptInputEl.scrollHeight || MIN_INPUT_HEIGHT,
+    ghostLayerEl.scrollHeight || MIN_INPUT_HEIGHT,
+    MIN_INPUT_HEIGHT
+  );
+  const nextHeight = Math.min(contentHeight, MAX_INPUT_HEIGHT);
+  promptInputEl.style.height = `${nextHeight}px`;
+  ghostLayerEl.style.height = `${nextHeight}px`;
+  promptInputEl.style.overflowY = contentHeight > MAX_INPUT_HEIGHT ? "auto" : "hidden";
 }
 
 function getGhostSuffix(typed: string): string {
@@ -89,12 +106,21 @@ function renderGhost(): void {
   sendBtnEl.disabled = isSending || isSent || !canSendMessage || typed.trim().length === 0;
   contextBtnEl.disabled = isSending || isSent || !canUpdateContext || getContextText().length === 0;
 
+  autoResizeInput();
   syncGhostScroll();
 }
 
 function renderChips(): void {
   chipsRowEl.innerHTML = "";
   cycleHintEl.classList.toggle("hidden", suggestions.length <= 1);
+
+  // Hide the redundant single chip while its ghost text is already visible in the input.
+  // Re-show it if the user dismissed ghost text (Esc) so they can still restore it with a click.
+  const shouldShowChips = suggestions.length > 1 || (suggestions.length === 1 && ghostDismissed);
+  chipsRowEl.classList.toggle("hidden", !shouldShowChips);
+  if (!shouldShowChips) {
+    return;
+  }
 
   suggestions.forEach((item, idx) => {
     const btn = document.createElement("button");
@@ -178,9 +204,12 @@ function applyPayload(payload: StructuredPayload | undefined): void {
   renderGhost();
 }
 
-function acceptGhostText(): boolean {
+function acceptGhostText(force = false): boolean {
   const typed = promptInputEl.value;
-  if (promptInputEl.selectionStart !== typed.length || promptInputEl.selectionEnd !== typed.length) {
+  if (
+    !force &&
+    (promptInputEl.selectionStart !== typed.length || promptInputEl.selectionEnd !== typed.length)
+  ) {
     return false;
   }
   const suffix = getGhostSuffix(typed);
@@ -222,10 +251,12 @@ async function handleSend(): Promise<void> {
     });
     isSent = true;
     promptInputEl.value = textToSend;
+    sentTextEl.textContent = textToSend.replace(/\s+/g, " ");
+    sentTextEl.title = textToSend;
     rootEl.dataset.state = "sent";
     composerShellEl.classList.add("sent");
     renderChips();
-    showStatus("Sent to conversation", "success");
+    showStatus("", "info");
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     showStatus(`Failed to send: ${msg}`, "error");
@@ -274,7 +305,8 @@ promptInputEl.addEventListener("keydown", (e: KeyboardEvent) => {
     return;
   }
 
-  if (e.key === "ArrowDown") {
+  const isMultiline = promptInputEl.value.includes("\n");
+  if (e.key === "ArrowDown" && !isMultiline) {
     if (suggestions.length > 1) {
       e.preventDefault();
       cycleSuggestion(1);
@@ -282,7 +314,7 @@ promptInputEl.addEventListener("keydown", (e: KeyboardEvent) => {
     return;
   }
 
-  if (e.key === "ArrowUp") {
+  if (e.key === "ArrowUp" && !isMultiline) {
     if (suggestions.length > 1) {
       e.preventDefault();
       cycleSuggestion(-1);
@@ -294,6 +326,7 @@ promptInputEl.addEventListener("keydown", (e: KeyboardEvent) => {
     e.preventDefault();
     hasUserInteracted = true;
     ghostDismissed = true;
+    renderChips();
     renderGhost();
     return;
   }
@@ -327,6 +360,20 @@ promptInputEl.addEventListener("keyup", () => {
 
 promptInputEl.addEventListener("click", () => {
   syncGhostScroll();
+});
+
+composerShellEl.addEventListener("click", (e: MouseEvent) => {
+  if (isSent || isSending) return;
+  const target = e.target as { closest?: (selector: string) => unknown } | null;
+  if (target?.closest?.("button")) return;
+  promptInputEl.focus();
+});
+
+tabPillEl.addEventListener("click", () => {
+  if (isSent || isSending) return;
+  if (acceptGhostText(true)) {
+    promptInputEl.focus();
+  }
 });
 
 sendBtnEl.addEventListener("click", () => {

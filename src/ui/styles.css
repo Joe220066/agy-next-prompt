@@ -93,12 +93,13 @@ body {
 
 .composer-shell {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 6px;
   padding: 5px 6px 5px 12px;
   background: var(--bg-secondary);
   border: 1px solid var(--border-primary);
   border-radius: 12px;
+  cursor: text;
   transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
 }
 
@@ -108,19 +109,57 @@ body {
   background: var(--bg-primary);
 }
 
-.composer-shell.sent {
-  opacity: 0.65;
-  pointer-events: none;
+.container[data-state="sent"] .composer-shell,
+.container[data-state="sent"] .footer-row,
+.container[data-state="sent"] .status-toast {
+  display: none;
+}
+
+.sent-bar {
+  display: none;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-secondary);
+  max-width: 100%;
+}
+
+.container[data-state="sent"] .sent-bar {
+  display: inline-flex;
+  align-self: flex-start;
+  animation: fadeIn 140ms ease-out;
+}
+
+.sent-icon {
+  color: var(--text-success);
+  flex-shrink: 0;
+}
+
+.sent-label {
+  font-weight: 600;
+  color: var(--text-success);
+  flex-shrink: 0;
+}
+
+.sent-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-primary);
 }
 
 .input-stack {
   position: relative;
   flex: 1;
   min-width: 0;
-  height: 26px;
+  min-height: 26px;
   display: flex;
-  align-items: center;
-  overflow: hidden;
+  align-items: stretch;
 }
 
 .ghost-layer,
@@ -128,64 +167,32 @@ body {
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 400;
-  line-height: 26px;
+  line-height: 20px;
   letter-spacing: normal;
-  white-space: pre;
-  padding: 0;
+  white-space: pre-wrap;
+  word-wrap: break-word;
+  overflow-wrap: break-word;
+  padding: 3px 0;
   margin: 0;
   width: 100%;
-  height: 26px;
+  min-height: 26px;
 }
 
 .ghost-layer {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  display: flex;
-  align-items: center;
   overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 .ghost-typed {
   color: transparent;
   user-select: none;
-  flex-shrink: 0;
 }
 
 .ghost-suffix {
   color: var(--text-tertiary);
   opacity: 0.68;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.ghost-layer.scrolled .ghost-suffix {
-  overflow: visible;
-  text-overflow: clip;
-  flex-shrink: 0;
-}
-
-.tab-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  margin-left: 7px;
-  padding: 1px 5px;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 15px;
-  color: var(--text-tertiary);
-  background: var(--bg-tertiary);
-  border: 1px solid var(--border-primary);
-  border-radius: 4px;
-  flex-shrink: 0;
-  opacity: 0.85;
-}
-
-.tab-pill.hidden {
-  display: none;
 }
 
 .prompt-input {
@@ -194,6 +201,9 @@ body {
   background: transparent;
   border: none;
   outline: none;
+  resize: none;
+  overflow-x: hidden;
+  overflow-y: hidden;
   color: var(--text-primary);
   caret-color: var(--text-primary);
 }
@@ -208,6 +218,39 @@ body {
   align-items: center;
   gap: 4px;
   flex-shrink: 0;
+  height: 26px;
+}
+
+.tab-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-primary);
+  border-radius: 5px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 120ms ease, color 120ms ease, border-color 120ms ease, transform 100ms ease;
+}
+
+.tab-pill:hover {
+  background: var(--bg-info);
+  border-color: color-mix(in srgb, var(--ring-info) 45%, transparent);
+  color: var(--text-info);
+}
+
+.tab-pill:active {
+  transform: scale(0.95);
+}
+
+.tab-pill.hidden {
+  display: none;
 }
 
 .icon-btn,
@@ -266,11 +309,8 @@ body {
   padding: 0 2px;
 }
 
-.container[data-state="sent"] .footer-row {
-  display: none;
-}
-
-.chip:focus-visible {
+.chip:focus-visible,
+.tab-pill:focus-visible {
   outline: 2px solid var(--ring-info);
   outline-offset: 1px;
 }
@@ -297,6 +337,10 @@ body {
   gap: 5px;
   flex-wrap: wrap;
   min-width: 0;
+}
+
+.chips-row.hidden {
+  display: none;
 }
 
 .chip {

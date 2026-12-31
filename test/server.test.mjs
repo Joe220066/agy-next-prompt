@@ -14,7 +14,7 @@ async function runTests() {
   });
 
   const client = new Client(
-    { name: "agy-next-prompt-test", version: "0.1.0" },
+    { name: "agy-next-prompt-test", version: "0.2.0" },
     { capabilities: {} }
   );
 
@@ -84,7 +84,27 @@ async function runTests() {
     assert.equal(singleResult.structuredContent?.placeholder, "Custom placeholder...");
     assert.match(singleResult.content[0].text, /single space/);
 
-    // 6. Verify invalid tools/call handling
+    // 6. Verify deduplication (case-insensitive & whitespace-normalized)
+    const dedupResult = await client.callTool({
+      name: "suggest_next_prompts",
+      arguments: {
+        suggestions: [
+          { text: "Run  tests now", tag: "test" },
+          { text: "run tests now", tag: "dup" },
+          { text: "Commit changes", tag: "commit" },
+        ],
+      },
+    });
+    assert.ok(!dedupResult.isError);
+    assert.equal(dedupResult.structuredContent?.suggestions?.length, 2);
+    assert.equal(dedupResult.structuredContent?.suggestions?.[0]?.text, "Run  tests now");
+    assert.equal(dedupResult.structuredContent?.suggestions?.[1]?.text, "Commit changes");
+
+    // 7. Verify cached resource read returns identical HTML
+    const secondRead = await client.readResource({ uri: "ui://next-prompt/app.html" });
+    assert.equal(secondRead.contents[0].text, html);
+
+    // 8. Verify invalid tools/call handling
     const invalidResult = await client.callTool({
       name: "suggest_next_prompts",
       arguments: {
@@ -93,7 +113,7 @@ async function runTests() {
     });
     assert.equal(invalidResult.isError, true, "Empty suggestions array should return isError");
 
-    console.log("[test] All 6 MCP protocol & CSP checks passed!");
+    console.log("[test] All 8 MCP protocol & CSP checks passed!");
   } finally {
     await client.close();
   }
