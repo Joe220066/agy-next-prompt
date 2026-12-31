@@ -8,6 +8,7 @@
 
   <p>
     <a href="https://github.com/Joe220066/agy-next-prompt/actions/workflows/ci.yml"><img src="https://github.com/Joe220066/agy-next-prompt/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
+    <a href="https://github.com/Joe220066/agy-next-prompt/releases"><img src="https://img.shields.io/github/downloads/Joe220066/agy-next-prompt/total?color=22C55E&label=Downloads" alt="Downloads" /></a>
     <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-blue.svg" alt="License: MIT" /></a>
     <img src="https://img.shields.io/badge/Node.js-%3E%3D20-339933?logo=node.js&logoColor=white" alt="Node.js >= 20" />
     <img src="https://img.shields.io/badge/TypeScript-5.8-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
@@ -63,6 +64,17 @@ Most prompt-suggestion tools either require a separate API key or re-send your e
 - **Node.js >= 20**
 
 ### Installation
+
+#### Option 1: Prebuilt Release (Recommended)
+
+No `npm install` or build step required:
+
+1. Download the latest `agy-next-prompt-v*.zip` from [GitHub Releases](https://github.com/Joe220066/agy-next-prompt/releases/latest).
+2. Extract it into your Antigravity plugins directory so the final path is `.../plugins/agy-next-prompt/`:
+   - **macOS / Linux:** `unzip agy-next-prompt-v*.zip -d ~/.gemini/config/plugins/`
+   - **Windows (PowerShell):** `Expand-Archive .\agy-next-prompt-v*.zip -DestinationPath "$env:USERPROFILE\.gemini\config\plugins\" -Force`
+
+#### Option 2: Build from Source
 
 ```bash
 git clone https://github.com/Joe220066/agy-next-prompt.git

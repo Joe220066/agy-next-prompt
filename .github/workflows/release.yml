@@ -1,0 +1,78 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing git tag to build and attach asset to (e.g. v0.2.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Resolve release tag
+        id: meta
+        shell: bash
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "asset=agy-next-prompt-${TAG}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout tag
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build
+        run: npm run build
+
+      - name: Test
+        run: npm test
+
+      - name: Package prebuilt plugin archive
+        shell: bash
+        env:
+          ASSET: ${{ steps.meta.outputs.asset }}
+        run: |
+          STAGE="$(mktemp -d)"
+          mkdir -p "$STAGE/agy-next-prompt/assets" "$STAGE/agy-next-prompt/rules" "$STAGE/agy-next-prompt/dist"
+          cp plugin.json mcp_config.json package.json README.md LICENSE "$STAGE/agy-next-prompt/"
+          cp assets/logo.svg "$STAGE/agy-next-prompt/assets/"
+          cp rules/AGENTS.md "$STAGE/agy-next-prompt/rules/"
+          cp dist/server.js dist/app.html "$STAGE/agy-next-prompt/dist/"
+          (cd "$STAGE" && zip -r "$GITHUB_WORKSPACE/$ASSET" agy-next-prompt)
+          ls -lh "$GITHUB_WORKSPACE/$ASSET"
+
+      - name: Upload asset to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          ASSET: ${{ steps.meta.outputs.asset }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --clobber
+          else
+            gh release create "$TAG" "$ASSET" --generate-notes
+          fi
