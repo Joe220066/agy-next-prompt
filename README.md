@@ -20,14 +20,9 @@
 
 ## Preview
 
-<!-- Replace this block with a short 5–10s GIF (e.g. assets/demo.gif) once recorded -->
-```text
-┌──────────────────────────────────────────────────────────────────────┐
-│ Run the test suite to verify the fix  [Tab]                   📎  ↑  │
-└──────────────────────────────────────────────────────────────────────┘
-  [test] Run the test suite...   [commit] Commit & push   [fix] Check edge cases
-                                                Tab accept · ↑↓ cycle · Enter send
-```
+<div align="center">
+  <img src="assets/demo.gif" alt="agy-next-prompt Ghost-Text autocomplete demo" width="840" />
+</div>
 
 > **Tip:** The ghost-text bar renders directly at the bottom of the latest response, automatically adapts to Antigravity's light/dark theme, and collapses cleanly once sent.
 
