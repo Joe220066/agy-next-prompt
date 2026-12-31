@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-31
+
+### Changed
+- **Token usage optimization**:
+  - Condensed always-on runtime rules in `rules/AGENTS.md` from ~620 to ~227 estimated tokens (-63.4%) while preserving multi-option (1–3), first-person voice, scope filtering, and bottom-anchored single-space behavior.
+  - Trimmed `suggest_next_prompts` tool description and `inputSchema` field descriptions (~231 → ~177 estimated tokens, -23.4%).
+  - Shortened `CallTool` confirmation text returned into conversation history (~38 → ~12 estimated tokens, -68.4%).
+
 ## [0.2.0] - 2026-12-31
 
 ### Added

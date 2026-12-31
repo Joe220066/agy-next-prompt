@@ -1,6 +1,6 @@
 {
   "name": "agy-next-prompt",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Codex-style Ghost Text + Tab autocomplete next-prompt predictor plugin for Google Antigravity (MCP App).",
   "type": "module",
   "license": "MIT",

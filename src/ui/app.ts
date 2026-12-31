@@ -17,7 +17,7 @@ interface StructuredPayload {
 const MAX_INPUT_HEIGHT = 120;
 const MIN_INPUT_HEIGHT = 26;
 
-const app = new App({ name: "agy-next-prompt", version: "0.2.0" }, {});
+const app = new App({ name: "agy-next-prompt", version: "0.2.1" }, {});
 
 const rootEl = document.getElementById("root") as HTMLDivElement;
 const composerShellEl = document.getElementById("composerShell") as HTMLDivElement;

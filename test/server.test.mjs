@@ -14,7 +14,7 @@ async function runTests() {
   });
 
   const client = new Client(
-    { name: "agy-next-prompt-test", version: "0.2.0" },
+    { name: "agy-next-prompt-test", version: "0.2.1" },
     { capabilities: {} }
   );
 

@@ -43,7 +43,7 @@ function loadAppHtml(): string {
 const server = new Server(
   {
     name: "agy-next-prompt",
-    version: "0.2.0",
+    version: "0.2.1",
   },
   {
     capabilities: {
@@ -103,7 +103,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       name: "suggest_next_prompts",
       title: "Suggest Next Prompts",
       description:
-        "Display 1-3 concrete next user prompts in an inline ghost-text bar (use 2-3 when multiple distinct follow-up directions fit). Write your complete reply FIRST, call this tool last, then end with only a single space (\" \") so the bar stays expanded.",
+        "Show 1-3 next user prompts in a ghost-text bar (2-3 for distinct directions). Write full reply first, call last, then end with only a single space (\" \").",
       inputSchema: {
         type: "object",
         properties: {
@@ -111,20 +111,17 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
             type: "array",
             minItems: 1,
             maxItems: 5,
-            description:
-              "Ordered list of predicted next user messages (first item is shown as the default ghost text).",
+            description: "Ordered predicted user prompts (first = default ghost text).",
             items: {
               type: "object",
               properties: {
                 text: {
                   type: "string",
-                  description:
-                    "Exact natural follow-up message written in the user's first-person voice.",
+                  description: "First-person follow-up prompt.",
                 },
                 tag: {
                   type: "string",
-                  description:
-                    "Optional short category label (e.g. test, commit, fix, next).",
+                  description: "Optional 1-word tag (test, fix, commit, next).",
                 },
               },
               required: ["text"],
@@ -132,7 +129,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           },
           placeholder: {
             type: "string",
-            description: "Optional fallback placeholder when ghost text is dismissed.",
+            description: "Optional fallback placeholder.",
           },
         },
         required: ["suggestions"],
@@ -183,7 +180,7 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     content: [
       {
         type: "text",
-        text: `Displayed ${normalized.length} next-prompt prediction(s). End the turn with only a single space character (" ") and no visible text so the bar stays expanded at the bottom.`,
+        text: `Shown ${normalized.length}. End turn with only a single space (" ").`,
       },
     ],
     structuredContent: {
