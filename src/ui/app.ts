@@ -32,7 +32,7 @@ const statusToastEl = document.getElementById("statusToast") as HTMLDivElement;
 let suggestions: SuggestionItem[] = [];
 let activeIndex = 0;
 let ghostDismissed = false;
-let fallbackPlaceholder = "Press Tab to accept, or type your next prompt...";
+let fallbackPlaceholder = "Type your next prompt...";
 let isSending = false;
 let isSent = false;
 let hasUserInteracted = false;
@@ -55,11 +55,8 @@ function getActiveSuggestionText(): string {
   return suggestions[activeIndex]?.text ?? "";
 }
 
-function getEffectiveText(): string {
-  const typed = promptInputEl.value.trim();
-  if (typed.length > 0) return typed;
-  if (ghostDismissed) return "";
-  return getActiveSuggestionText().trim();
+function getContextText(): string {
+  return promptInputEl.value.trim() || (ghostDismissed ? "" : getActiveSuggestionText());
 }
 
 function syncGhostScroll(): void {
@@ -68,46 +65,17 @@ function syncGhostScroll(): void {
   ghostLayerEl.scrollLeft = scrollLeft;
 }
 
-/**
- * Compute remaining ghost text suffix based on current input value.
- * - When input is empty: show full active suggestion (unless dismissed via Esc).
- * - When input is non-empty: if input matches the prefix of any suggestion
- *   (case-insensitive), switch to it and display the remaining suffix.
- */
-function computeGhostSuffix(typed: string): { suffix: string; switched: boolean } {
-  if (ghostDismissed || suggestions.length === 0) {
-    return { suffix: "", switched: false };
-  }
-
-  if (typed.length === 0) {
-    return { suffix: getActiveSuggestionText(), switched: false };
-  }
-
-  const lowerTyped = typed.toLowerCase();
+function getGhostSuffix(typed: string): string {
+  if (ghostDismissed || isSending || isSent) return "";
   const activeText = getActiveSuggestionText();
-  if (activeText.toLowerCase().startsWith(lowerTyped) && activeText.length > typed.length) {
-    return { suffix: activeText.slice(typed.length), switched: false };
-  }
-
-  const matchIdx = suggestions.findIndex(
-    (s) => s.text.toLowerCase().startsWith(lowerTyped) && s.text.length > typed.length
-  );
-  if (matchIdx !== -1) {
-    const switched = activeIndex !== matchIdx;
-    activeIndex = matchIdx;
-    return { suffix: suggestions[matchIdx].text.slice(typed.length), switched };
-  }
-
-  return { suffix: "", switched: false };
+  return activeText.toLowerCase().startsWith(typed.toLowerCase())
+    ? activeText.slice(typed.length)
+    : "";
 }
 
 function renderGhost(): void {
   const typed = promptInputEl.value;
-  const { suffix, switched } = computeGhostSuffix(typed);
-
-  if (switched) {
-    renderChips();
-  }
+  const suffix = getGhostSuffix(typed);
 
   ghostTypedEl.textContent = typed;
   ghostSuffixEl.textContent = suffix;
@@ -118,9 +86,8 @@ function renderGhost(): void {
   // Only show native placeholder when both input and ghost text are empty
   promptInputEl.placeholder = typed.length === 0 && !hasGhost ? fallbackPlaceholder : "";
 
-  const effectiveText = getEffectiveText();
-  sendBtnEl.disabled = isSending || isSent || !canSendMessage || effectiveText.length === 0;
-  contextBtnEl.disabled = isSending || isSent || !canUpdateContext || effectiveText.length === 0;
+  sendBtnEl.disabled = isSending || isSent || !canSendMessage || typed.trim().length === 0;
+  contextBtnEl.disabled = isSending || isSent || !canUpdateContext || getContextText().length === 0;
 
   syncGhostScroll();
 }
@@ -213,13 +180,15 @@ function applyPayload(payload: StructuredPayload | undefined): void {
 
 function acceptGhostText(): boolean {
   const typed = promptInputEl.value;
-  const { suffix } = computeGhostSuffix(typed);
+  if (promptInputEl.selectionStart !== typed.length || promptInputEl.selectionEnd !== typed.length) {
+    return false;
+  }
+  const suffix = getGhostSuffix(typed);
   if (!suffix) return false;
 
   hasUserInteracted = true;
   const nextValue = typed + suffix;
   promptInputEl.value = nextValue;
-  renderChips();
   renderGhost();
   promptInputEl.setSelectionRange(nextValue.length, nextValue.length);
   syncGhostScroll();
@@ -231,11 +200,6 @@ function cycleSuggestion(delta: number): void {
   hasUserInteracted = true;
   activeIndex = (activeIndex + delta + suggestions.length) % suggestions.length;
   ghostDismissed = false;
-  // Clear typed text only if it previously matched another suggestion verbatim
-  const currentTyped = promptInputEl.value;
-  if (suggestions.some((s) => s.text === currentTyped)) {
-    promptInputEl.value = "";
-  }
   renderChips();
   renderGhost();
 }
@@ -243,10 +207,11 @@ function cycleSuggestion(delta: number): void {
 async function handleSend(): Promise<void> {
   if (isSending || isSent || !canSendMessage) return;
 
-  const textToSend = getEffectiveText();
+  const textToSend = promptInputEl.value.trim();
   if (!textToSend) return;
 
   isSending = true;
+  promptInputEl.readOnly = true;
   renderGhost();
   showStatus("Sending...", "info");
 
@@ -257,7 +222,6 @@ async function handleSend(): Promise<void> {
     });
     isSent = true;
     promptInputEl.value = textToSend;
-    promptInputEl.readOnly = true;
     rootEl.dataset.state = "sent";
     composerShellEl.classList.add("sent");
     renderChips();
@@ -267,13 +231,14 @@ async function handleSend(): Promise<void> {
     showStatus(`Failed to send: ${msg}`, "error");
   } finally {
     isSending = false;
+    promptInputEl.readOnly = isSent;
     renderGhost();
   }
 }
 
 async function handleAttachContext(): Promise<void> {
   if (isSending || isSent || !canUpdateContext) return;
-  const textToAttach = getEffectiveText();
+  const textToAttach = getContextText();
   if (!textToAttach) return;
 
   try {
@@ -300,23 +265,12 @@ async function handleAttachContext(): Promise<void> {
 
 // Keyboard ergonomics (Codex Ghost Text style)
 promptInputEl.addEventListener("keydown", (e: KeyboardEvent) => {
-  if (e.isComposing) return;
+  // Some IMEs report key code 229 on the key that ends composition.
+  if (e.isComposing || e.keyCode === 229 || isSending || isSent) return;
+  if (e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return;
 
-  if (e.key === "Tab") {
-    const accepted = acceptGhostText();
-    if (accepted) {
-      e.preventDefault();
-    }
-    return;
-  }
-
-  if (e.key === "ArrowRight") {
-    const atEnd =
-      promptInputEl.selectionStart === promptInputEl.value.length &&
-      promptInputEl.selectionEnd === promptInputEl.value.length;
-    if (atEnd && acceptGhostText()) {
-      e.preventDefault();
-    }
+  if (e.key === "Tab" || e.key === "ArrowRight") {
+    if (acceptGhostText()) e.preventDefault();
     return;
   }
 
@@ -336,29 +290,31 @@ promptInputEl.addEventListener("keydown", (e: KeyboardEvent) => {
     return;
   }
 
-  if (e.key === "Escape") {
+  if (e.key === "Escape" && !ghostDismissed && suggestions.length > 0) {
+    e.preventDefault();
     hasUserInteracted = true;
-    if (promptInputEl.value.length > 0) {
-      promptInputEl.value = "";
-      ghostDismissed = false;
-    } else {
-      ghostDismissed = true;
-    }
+    ghostDismissed = true;
     renderGhost();
     return;
   }
 
   if (e.key === "Enter") {
     e.preventDefault();
-    void handleSend();
+    if (!e.repeat) void handleSend();
   }
 });
 
 promptInputEl.addEventListener("input", () => {
   hasUserInteracted = true;
-  ghostDismissed = false;
+  const typed = promptInputEl.value.toLowerCase();
+  if (!ghostDismissed && !getActiveSuggestionText().toLowerCase().startsWith(typed)) {
+    const matchIndex = suggestions.findIndex((item) => item.text.toLowerCase().startsWith(typed));
+    if (matchIndex !== -1) {
+      activeIndex = matchIndex;
+      renderChips();
+    }
+  }
   renderGhost();
-  renderChips();
 });
 
 promptInputEl.addEventListener("scroll", () => {

@@ -3,7 +3,7 @@
   <h1>agy-next-prompt</h1>
   <p><strong>Codex-style Ghost Text + <code>Tab</code> autocomplete next-prompt predictor for Google Antigravity.</strong></p>
   <p>
-    Predicts your most likely follow-up message after every turn—press <code>Tab</code> to accept, <code>↑</code>/<code>↓</code> to cycle, and <code>Enter</code> to send.
+    Suggests a follow-up message when there is a clear next step. Press <code>Tab</code> to accept, <code>↑</code>/<code>↓</code> to cycle, and <code>Enter</code> to send your draft.
   </p>
 
   <p>
@@ -34,7 +34,7 @@ Most prompt-suggestion tools either require a separate API key or re-send your e
 
 `agy-next-prompt` takes a lightweight, native approach:
 
-- **Zero Extra API Keys & Minimal Token Overhead**: The primary Antigravity agent already has the full conversation context. At the end of a turn, it emits 2–3 concise first-person predictions in a single tool call and receives a one-line confirmation back.
+- **Zero Extra API Keys & Minimal Token Overhead**: The primary Antigravity agent uses the conversation context to suggest a concrete follow-up in a single tool call. It skips the call when there is no clear next step.
 - **Native Codex-Style Ergonomics**: Built on the official **MCP Apps (`@modelcontextprotocol/ext-apps`)** standard with borderless inline rendering, prefix-aware ghost completion, and keyboard-first controls.
 - **Never Auto-Sends**: Predictions are strictly drafts. Nothing is ever sent until you explicitly press `Enter` or click Send.
 - **100% CSP Compliant**: Bundled with `esbuild` into a single self-contained `dist/app.html` with zero external CDN requests or runtime network calls.
@@ -45,10 +45,10 @@ Most prompt-suggestion tools either require a separate API key or re-send your e
 
 | Input | Action |
 | --- | --- |
-| `Tab` or `→` (at end) | Accept the current ghost-text suffix |
-| `↑` / `↓` | Cycle through 1–5 predicted candidates |
-| `Enter` | Send the current text (or active ghost text) to the conversation |
-| `Esc` | Clear typed text, or dismiss ghost text (disables accidental `Enter` send) |
+| `Tab` or `→` (at end) | Add the current ghost-text suffix to the draft |
+| `↑` / `↓` | Cycle through candidates while preserving the draft |
+| `Enter` or **Send** | Send the text in the input field |
+| `Esc` | Dismiss ghost text and keep the draft |
 | **Click a chip** | Fill the input with that suggestion and focus the caret at the end |
 | **Attach (`📎`)** | Attach the prediction as a Context Pill via `app.updateModelContext()` |
 
@@ -76,13 +76,15 @@ npm run install:local
 1. Open **Google Antigravity**.
 2. Go to **Customizations → Plugins**.
 3. Enable **`agy-next-prompt`** (restart Antigravity if it does not appear immediately on first install).
-4. Start any conversation—after the assistant finishes replying, the Ghost-Text bar will appear at the bottom.
+4. Start a conversation. The Ghost-Text bar appears below the reply when the assistant identifies a clear follow-up.
 
 ---
 
 ## How It Works
 
 Google Antigravity currently does not expose a public hook to inject into the main chat composer DOM or intercept global `Tab` keystrokes. `agy-next-prompt` achieves the closest native experience by combining an **inline MCP App (`ui://next-prompt/app.html`)** with a lightweight **plugin rule (`rules/AGENTS.md`)**:
+
+When the suggestion tool is the only tool used, the agent writes its full reply before calling it, then ends the turn with an empty final response to keep the bar visible. When other tools also ran, Antigravity can group the interactive bar into its execution summary. In that case the agent displays the first suggestion on the last line of the final reply, and the interactive bar is available by expanding the summary.
 
 ```mermaid
 sequenceDiagram
@@ -92,13 +94,17 @@ sequenceDiagram
     participant UI as MCP App Ghost-Text Bar
 
     U->>A: Send coding or research prompt
-    A->>A: Complete task & write full response
+    A->>A: Complete task
+    opt A clear follow-up is likely
+    A->>A: Write reply first if no other tools ran
     A->>M: suggest_next_prompts({ suggestions: [...] })
     M-->>A: Return 1-line confirmation (minimal context)
+    A->>U: Reply with a suggestion footer if other tools ran
     M-->>UI: Serve self-contained ui://next-prompt/app.html
     UI->>U: Render inline ghost text at the bottom
     U->>UI: Press Tab to accept & Enter to send
     UI->>A: app.sendMessage() starts the next turn
+    end
 ```
 
 ---

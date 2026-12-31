@@ -29,7 +29,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit",
-    "test": "node test/server.test.mjs",
+    "test": "node --test",
     "install:local": "node scripts/install-local.mjs"
   },
   "dependencies": {

@@ -24,6 +24,7 @@ const SuggestionItemSchema = z.object({
 const SuggestNextPromptsArgsSchema = z.object({
   suggestions: z.array(SuggestionItemSchema).min(1).max(5),
   placeholder: z.string().trim().max(120).optional(),
+  showReplyFooter: z.boolean().optional(),
 });
 
 function loadAppHtml(): string {
@@ -94,7 +95,7 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
       name: "suggest_next_prompts",
       title: "Suggest Next Prompts",
       description:
-        "Display 1-5 predicted next user prompts in a Codex-style inline ghost-text bar (Tab to accept, Enter to send, Up/Down to cycle). Always write your complete response BEFORE calling this tool and avoid writing long text afterward so the bar renders at the very bottom.",
+        "Display concrete next user prompts in an inline ghost-text bar. Call only for a clear, likely follow-up. If this is the only tool call of the turn, write the complete reply first, call this tool last, then end with an empty final response. If other tools ran this turn, call with showReplyFooter: true before the final reply, then include the first suggestion at the bottom of that reply because Antigravity may collapse the tool card.",
       inputSchema: {
         type: "object",
         properties: {
@@ -124,6 +125,10 @@ server.setRequestHandler(ListToolsRequestSchema, async () => ({
           placeholder: {
             type: "string",
             description: "Optional fallback placeholder when ghost text is dismissed.",
+          },
+          showReplyFooter: {
+            type: "boolean",
+            description: "Set to true if any other tool ran this turn, so the final reply also shows the first suggestion.",
           },
         },
         required: ["suggestions"],
@@ -159,17 +164,20 @@ server.setRequestHandler(CallToolRequestSchema, async (request) => {
     text: item.text,
     ...(item.tag ? { tag: item.tag } : {}),
   }));
+  const nextAction = parsed.data.showReplyFooter
+    ? "Write the full final reply now and put the first suggestion on a separate line at the bottom."
+    : "End the turn with an empty final response to keep the bar visible.";
 
   return {
     content: [
       {
         type: "text",
-        text: `Displayed ${normalized.length} next-prompt prediction(s).`,
+        text: `Displayed ${normalized.length} next-prompt prediction(s). ${nextAction}`,
       },
     ],
     structuredContent: {
       suggestions: normalized,
-      placeholder: parsed.data.placeholder ?? "Press Tab to accept, or type your next prompt...",
+      placeholder: parsed.data.placeholder ?? "Type your next prompt...",
       generatedAt: Date.now(),
     },
   };

@@ -69,8 +69,21 @@ async function runTests() {
     assert.ok(!callResult.isError, "Valid call should not return isError");
     assert.equal(callResult.structuredContent?.suggestions?.length, 2);
     assert.equal(callResult.structuredContent?.suggestions?.[0]?.text, "跑一下測試確認沒壞");
+    assert.match(callResult.content[0].text, /empty final response/);
 
-    // 5. Verify invalid tools/call handling
+    // 5. Verify that tool-heavy turns keep their suggestion in the final reply
+    const footerResult = await client.callTool({
+      name: "suggest_next_prompts",
+      arguments: {
+        suggestions: [{ text: "確認草稿快捷鍵" }],
+        showReplyFooter: true,
+      },
+    });
+    assert.ok(!footerResult.isError);
+    assert.equal(footerResult.structuredContent?.suggestions?.[0]?.text, "確認草稿快捷鍵");
+    assert.match(footerResult.content[0].text, /full final reply/);
+
+    // 6. Verify invalid tools/call handling
     const invalidResult = await client.callTool({
       name: "suggest_next_prompts",
       arguments: {
@@ -79,7 +92,7 @@ async function runTests() {
     });
     assert.equal(invalidResult.isError, true, "Empty suggestions array should return isError");
 
-    console.log("[test] All 5 MCP protocol & CSP checks passed!");
+    console.log("[test] All 6 MCP protocol & CSP checks passed!");
   } finally {
     await client.close();
   }
